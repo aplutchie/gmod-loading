@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Chargement...</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000;
+      font-family: Arial, sans-serif;
+    }
+    /* Image en plein écran */
+    .bg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: fixed;
+      top: 0;
+      left: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Si ton image est en .png, remplace bg.jpg par bg.png -->
+  <img src="bg.jpg" alt="Loading" class="bg">
+
+  <!-- Si ta musique est en .ogg, remplace music.mp3 par music.ogg et type="audio/ogg" -->
+  <audio id="bg-music" autoplay loop>
+    <source src="music.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    // Réduit le volume pour ne pas exploser les oreilles des joueurs (0.0 à 1.0)
+    const audio = document.getElementById('bg-music');
+    if (audio) audio.volume = 0.25;
+  </script>
+</body>
+</html>
