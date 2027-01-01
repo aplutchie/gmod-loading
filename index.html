@@ -21,6 +21,8 @@
       position: fixed;
       inset: 0;
       filter: brightness(0.65);
+      pointer-events: none;
+      z-index: 1;
     }
 
     /* En haut à gauche : Avatar + SteamID */
@@ -36,6 +38,7 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 10px;
       backdrop-filter: blur(6px);
+      z-index: 10;
     }
 
     .player-card img {
@@ -73,6 +76,8 @@
       cursor: pointer;
       backdrop-filter: blur(6px);
       transition: background 0.15s ease, border-color 0.15s ease;
+      pointer-events: auto;
+      z-index: 9999;
     }
 
     .mute-btn:hover {
@@ -93,6 +98,7 @@
       border-radius: 14px;
       text-align: center;
       backdrop-filter: blur(6px);
+      z-index: 10;
     }
 
     .server-title {
@@ -160,7 +166,7 @@
     <div id="file-text" class="file-text">0 / 0 fichiers</div>
   </div>
 
-  <audio id="bg-music" autoplay loop>
+  <audio id="bg-music" autoplay loop preload="auto">
     <source src="music.mp3" type="audio/mpeg">
   </audio>
 
@@ -170,17 +176,19 @@
     if (audio) audio.volume = 0.25;
 
     function updateMuteButton() {
-      if (!audio || !muteBtn) return;
-      const muted = audio.muted;
+      if (!muteBtn) return;
+      const muted = audio ? audio.muted : false;
       muteBtn.textContent = muted ? '🔇 Musique : OFF' : '🔊 Musique : ON';
       muteBtn.setAttribute('aria-pressed', String(muted));
     }
 
-    if (muteBtn && audio) {
+    if (muteBtn) {
       muteBtn.addEventListener('click', () => {
-        audio.muted = !audio.muted;
-        if (!audio.muted && audio.paused) {
-          audio.play().catch(() => {});
+        if (audio) {
+          audio.muted = !audio.muted;
+          if (!audio.muted && audio.paused) {
+            audio.play().catch(() => {});
+          }
         }
         updateMuteButton();
       });
@@ -203,7 +211,6 @@
       document.getElementById('map-name').textContent = `Map : ${mapname || '-'} • Mode : ${gamemode || '-'}`;
       document.getElementById('player-steamid').textContent = `SteamID64 : ${steamid || '-'}`;
 
-      // Pour tester dans un navigateur : ?steamid=76561198000000000
       const params = new URLSearchParams(window.location.search);
       const id = steamid || params.get('steamid');
       if (id) {
@@ -231,12 +238,9 @@
     };
 
     async function loadSteamProfile(steamid64) {
-      // GitHub Pages étant statique, l'appel direct à l'API Steam nécessite un backend/proxy
-      // (ou un petit endpoint PHP/Worker qui utilise ta clé Steam Web API).
       document.getElementById('player-name').textContent = 'Joueur';
     }
 
-    // Initialisation si SteamID passé en URL pour aperçu navigateur
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('steamid')) {
       window.GameDetails('Mon Serveur GMod', '', 'rp_rockford_v2b', 64, urlParams.get('steamid'), 'DarkRP');
