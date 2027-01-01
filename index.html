@@ -11,31 +11,197 @@
       overflow: hidden;
       background-color: #000;
       font-family: Arial, sans-serif;
+      color: #fff;
     }
-    /* Image en plein écran */
+
     .bg {
       width: 100%;
       height: 100%;
       object-fit: cover;
       position: fixed;
-      top: 0;
-      left: 0;
+      inset: 0;
+      filter: brightness(0.65);
+    }
+
+    /* En haut à gauche : Avatar + SteamID */
+    .player-card {
+      position: fixed;
+      top: 24px;
+      left: 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      background: rgba(15, 18, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    .player-card img {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #222;
+    }
+
+    .player-name {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .player-steamid {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 3px;
+    }
+
+    /* Au centre : barre et statut de chargement */
+    .center-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(620px, 90vw);
+      padding: 28px 32px;
+      background: rgba(15, 18, 24, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .server-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .map-name {
+      font-size: 13px;
+      opacity: 0.75;
+      margin-bottom: 20px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #3b82f6;
+      transition: width 0.2s ease;
+    }
+
+    .status-text {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .file-text {
+      font-size: 12px;
+      opacity: 0.75;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   </style>
 </head>
 <body>
-  <!-- Si ton image est en .png, remplace bg.jpg par bg.png -->
   <img src="bg.jpg" alt="Loading" class="bg">
 
-  <!-- Si ta musique est en .ogg, remplace music.mp3 par music.ogg et type="audio/ogg" -->
+  <div class="player-card">
+    <img id="avatar" src="bg.jpg" alt="Avatar">
+    <div>
+      <div id="player-name" class="player-name">Connexion en cours...</div>
+      <div id="player-steamid" class="player-steamid">SteamID64 : -</div>
+    </div>
+  </div>
+
+  <div class="center-box">
+    <div id="server-name" class="server-title">Chargement du serveur</div>
+    <div id="map-name" class="map-name">Map : -</div>
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+    <div id="status-text" class="status-text">Préparation...</div>
+    <div id="file-text" class="file-text">0 / 0 fichiers</div>
+  </div>
+
   <audio id="bg-music" autoplay loop>
     <source src="music.mp3" type="audio/mpeg">
   </audio>
 
   <script>
-    // Réduit le volume pour ne pas exploser les oreilles des joueurs (0.0 à 1.0)
     const audio = document.getElementById('bg-music');
     if (audio) audio.volume = 0.25;
+
+    let filesTotal = 0;
+    let filesNeeded = 0;
+
+    function updateProgress() {
+      if (filesTotal <= 0) return;
+      const done = Math.max(0, filesTotal - filesNeeded);
+      const pct = Math.min(100, Math.round((done / filesTotal) * 100));
+      document.getElementById('progress-fill').style.width = pct + '%';
+      document.getElementById('file-text').textContent = `${done} / ${filesTotal} fichiers (${pct}%)`;
+    }
+
+    // Appelé par Garry's Mod au début du chargement
+    window.GameDetails = function(servername, serverurl, mapname, maxplayers, steamid, gamemode) {
+      document.getElementById('server-name').textContent = servername || 'Serveur Garry\'s Mod';
+      document.getElementById('map-name').textContent = `Map : ${mapname || '-'} • Mode : ${gamemode || '-'}`;
+      document.getElementById('player-steamid').textContent = `SteamID64 : ${steamid || '-'}`;
+
+      // Pour tester dans un navigateur : ?steamid=76561198000000000
+      const params = new URLSearchParams(window.location.search);
+      const id = steamid || params.get('steamid');
+      if (id) {
+        document.getElementById('player-steamid').textContent = `SteamID64 : ${id}`;
+        loadSteamProfile(id);
+      }
+    };
+
+    window.SetFilesTotal = function(total) {
+      filesTotal = Number(total) || 0;
+      updateProgress();
+    };
+
+    window.SetFilesNeeded = function(needed) {
+      filesNeeded = Number(needed) || 0;
+      updateProgress();
+    };
+
+    window.SetStatusChanged = function(status) {
+      document.getElementById('status-text').textContent = status || 'Chargement...';
+    };
+
+    window.DownloadingFile = function(fileName) {
+      document.getElementById('file-text').textContent = `Téléchargement : ${fileName}`;
+    };
+
+    async function loadSteamProfile(steamid64) {
+      // GitHub Pages étant statique, l'appel direct à l'API Steam nécessite un backend/proxy
+      // (ou un petit endpoint PHP/Worker qui utilise ta clé Steam Web API).
+      document.getElementById('player-name').textContent = 'Joueur';
+    }
+
+    // Initialisation si SteamID passé en URL pour aperçu navigateur
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('steamid')) {
+      window.GameDetails('Mon Serveur GMod', '', 'rp_rockford_v2b', 64, urlParams.get('steamid'), 'DarkRP');
+      window.SetFilesTotal(120);
+      window.SetFilesNeeded(48);
+      window.SetStatusChanged('Récupération des ressources...');
+    }
   </script>
 </body>
 </html>
